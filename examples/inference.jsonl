@@ -1,0 +1,2 @@
+{"sample_id":"toy-echo-001","audio":"audio/toy_emotion.wav","benchmark":"echomind"}
+{"sample_id":"toy-voice-001","audio":"audio/toy_voice.wav","benchmark":"voicebench"}

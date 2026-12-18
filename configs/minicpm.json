@@ -1,0 +1,20 @@
+{
+  "backbone": "minicpm",
+  "method": "cueduet",
+  "base_model": "",
+  "text_teacher": "",
+  "warmup": "",
+  "manifest": "",
+  "output": "",
+  "epochs": 1,
+  "lr": 0.00005,
+  "seed": 42,
+  "replay_microbatch": 2,
+  "save_every": 250,
+  "text_export": "",
+  "speech_export": "",
+  "text_rollout_url": "http://127.0.0.1:8226",
+  "speech_rollout_url": "http://127.0.0.1:8227",
+  "text_teacher_url": "http://127.0.0.1:8216",
+  "speech_teacher_url": "http://127.0.0.1:8217"
+}

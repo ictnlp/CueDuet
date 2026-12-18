@@ -1,0 +1,18 @@
+{
+  "backbone": "fun",
+  "method": "cueduet",
+  "base_model": "",
+  "text_teacher": "",
+  "warmup": "",
+  "manifest": "",
+  "output": "",
+  "epochs": 1,
+  "lr": 0.00005,
+  "seed": 42,
+  "replay_microbatch": 4,
+  "save_every": 250,
+  "native_urls": ["http://127.0.0.1:8196", "http://127.0.0.1:8197"],
+  "native_work_dirs": ["runs/rollout/fun-rank0", "runs/rollout/fun-rank1"],
+  "text_teacher_url": "http://127.0.0.1:8130/v1",
+  "speech_teacher_url": "http://127.0.0.1:8140"
+}

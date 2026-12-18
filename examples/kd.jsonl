@@ -1,0 +1,1 @@
+{"sample_id":"toy-kd-001","audio":"audio/toy_emotion.wav","answer":"That sounds disappointing. Would you like to talk through what happened?","speech_tokens":[13,208,906,42],"teacher_cache":"teacher/toy-kd-001.safetensors"}

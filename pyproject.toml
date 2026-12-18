@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cueduet"
+version = "0.1.0"
+description = "Cue-aware dual-stream on-policy distillation for spoken dialogue models"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.12"
+dependencies = [
+    "torch", "torchaudio", "transformers", "peft", "accelerate", "vllm",
+    "numpy", "requests", "soundfile", "safetensors", "PyYAML", "librosa", "scipy",
+    "fastapi", "uvicorn", "diffusers", "conformer", "HyperPyYAML", "inflect",
+    "lightning", "hydra-core", "onnxruntime-gpu", "onnx", "openai-whisper",
+    "pyworld", "x-transformers", "s3tokenizer", "modelscope", "wget", "wetext",
+    "matplotlib>=3.9", "loguru", "timm", "gdown", "pyarrow",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+
+[project.urls]
+Repository = "https://github.com/ictnlp/CueDuet"
+
+[project.entry-points."vllm.general_plugins"]
+cueduet = "cueduet.runtime.fun_native_registry:register"
+
+[tool.setuptools.packages.find]
+include = ["cueduet*"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["F"]
