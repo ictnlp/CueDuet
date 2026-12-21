@@ -1,17 +1,21 @@
-# CueDuet
+# CueDuet: Distilling What to Say and How to Speak for Paralinguistic-Aware Spoken Dialogue
 
-**ICLR 2027** · Official code for **CueDuet: Distilling What to Say and How to Speak for Paralinguistic-Aware Spoken Dialogue**
+> [Yun Hong](https://hongyun2002.github.io/), [Yan Zhou](https://zhouyan19.github.io/zhouyan/), [Yang Feng*](https://people.ucas.edu.cn/~yangfeng)
 
-| Paper | Hugging Face Models | Hugging Face Dataset |
-| :---: | :---: | :---: |
-| <!-- paper --> | <!-- models --> | <!-- dataset --> |
+Official training and inference code for our **ICLR 2027** paper.
 
-CueDuet trains a spoken dialogue model to adapt both its wording and its voice to cues such as a speaker's emotion or age. The student hears the user's audio and generates its own reply. Two teachers then score that reply.
+<!-- Paper -->
+<!-- Hugging Face Models -->
+<!-- Hugging Face Dataset -->
 
-- **What to say.** A text teacher reads the same response prefix with and without the cue. The Jensen–Shannon divergence (JSD) between its predictions gives more weight to positions where the cue changes what the teacher would say.
-- **How to speak.** An adapted speech teacher reads the student's reply and scores its speech tokens. This lets the student learn vocal delivery for the words it actually chose.
+CueDuet trains spoken dialogue models to adapt both their wording and vocal delivery to cues such as a speaker's emotion or age. During on-policy distillation, the student listens to the user's speech and generates a reply. Two teachers then score that same reply.
 
-The student needs only audio at inference time. Transcripts and cue labels are used by the text teacher during online training.
+![CueDuet trains a student on its own replies using cue-weighted text distillation and style-aligned speech distillation.](assets/dual_stream_method.png)
+
+- **What to say.** A text teacher predicts the next token from the same reply prefix with and without the speaker cue. The cue-aware prediction supplies the target. The Jensen–Shannon divergence between the two predictions determines the token's weight. Darker red in the figure marks words with higher average token weights.
+- **How to speak.** A speech teacher trained on expressive text–speech pairs scores the student's speech tokens given the words the student chose. Each speech token receives equal weight.
+
+At inference time, the student needs only the user's audio. It can generate a text or spoken reply without a transcript, cue labels, or teacher models.
 
 ## What's included
 
