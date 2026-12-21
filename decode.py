@@ -12,6 +12,26 @@ from cueduet.config import file_hash
 from cueduet.speech_tokens import canonical_speech
 
 
+def minicpm_decoder(base_model):
+    """Use the base model's waveform decoder only when converting tokens to WAV."""
+    assets = Path(base_model).resolve() / "assets/token2wav"
+    required = ("campplus.onnx", "speech_tokenizer_v2_25hz.onnx", "flow.yaml", "flow.pt", "hift.pt")
+    missing = [name for name in required if not (assets / name).is_file()]
+    if missing:
+        raise FileNotFoundError(f"Missing MiniCPM-o files under {assets}: {', '.join(missing)}")
+    try:
+        from stepaudio2 import Token2wav
+    except ImportError as exc:
+        if exc.name != "stepaudio2":
+            raise
+        raise ImportError(
+            "MiniCPM-o WAV decoding requires stepaudio2-minicpmo. "
+            "Install the minicpm extra as shown in the README and remove any "
+            "conflicting stepaudio2 module from PYTHONPATH."
+        ) from exc
+    return Token2wav(str(assets), float16=False, n_timesteps=10)
+
+
 def fun_decoder(model_path):
     """Load official flow/vocoder only; decoding needs no LLM or text frontend."""
     import torch
@@ -59,10 +79,16 @@ def main():
     p.add_argument("--backbone", choices=["fun", "minicpm"], required=True)
     p.add_argument("--tokens", required=True)
     p.add_argument("--output", required=True)
-    p.add_argument("--fun-root")
+    p.add_argument("--fun-root", help="Fun-Audio-Chat source directory with submodules")
     p.add_argument("--decoder-model", help="Local Fun-CosyVoice3 codec/flow directory")
-    p.add_argument("--base-model")
+    p.add_argument("--base-model", help="MiniCPM-o base directory containing assets/token2wav")
     a = p.parse_args()
+    if a.backbone == "fun":
+        if not a.fun_root or a.base_model:
+            p.error("For Fun, supply --fun-root and optionally --decoder-model. Omit --base-model.")
+    elif not a.base_model or a.fun_root or a.decoder_model:
+        p.error("MiniCPM-o decoding requires --base-model and no Fun decoder arguments")
+
     source = Path(a.tokens).resolve()
     root = Path(a.output).resolve()
     root.mkdir(parents=True, exist_ok=True)
@@ -78,7 +104,6 @@ def main():
     meta = root / "identity.json"
     if meta.exists() and json.loads(meta.read_text()) != identity:
         raise ValueError("Different source tokens/decoder; use a new output directory")
-    meta.write_text(json.dumps(identity, indent=2))
     rows = [json.loads(line) for line in source.read_text().splitlines() if line.strip()]
     assert len(rows) == len({r["sample_id"] for r in rows})
     target = root / "decoded.jsonl"
@@ -94,6 +119,8 @@ def main():
         assert info.frames > 0 and file_hash(r["output_audio"]) == r["waveform_sha256"]
     pending = [r for r in rows if r["sample_id"] not in done]
     if pending:
+        if any(r.get("speech_tokens") is None for r in pending):
+            p.error("WAV decoding requires speech tokens from infer.py --mode s2s")
         from cueduet.audio_io import use_soundfile_io
 
         use_soundfile_io()
@@ -102,8 +129,6 @@ def main():
 
         di._xformers_available = False
         if a.backbone == "fun":
-            if not a.fun_root:
-                p.error("Fun decoding requires --fun-root")
             upstream = Path(a.fun_root).resolve()
             model_path = (
                 Path(a.decoder_model).resolve()
@@ -118,15 +143,9 @@ def main():
                 raise FileNotFoundError("Provide local decoder assets with --decoder-model")
             decoder = fun_decoder(model_path)
         else:
-            if not a.base_model:
-                p.error("MiniCPM decoding requires --base-model")
-            from stepaudio2 import Token2wav
-
-            decoder = Token2wav(
-                str(Path(a.base_model).resolve() / "assets/token2wav"),
-                float16=False,
-                n_timesteps=10,
-            )
+            decoder = minicpm_decoder(a.base_model)
+        # Bind this output to its inputs only after the decoder is ready.
+        meta.write_text(json.dumps(identity, indent=2))
         with target.open("a", buffering=1) as stream, torch.inference_mode():
             for r in pending:
                 codes = canonical_speech(r["speech_tokens"], a.backbone)

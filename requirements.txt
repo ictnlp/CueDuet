@@ -1,4 +1,4 @@
-# One runtime for training, teachers, accelerated inference and waveform decoding.
+# Shared version constraints. Select a decoder extra in pyproject.toml.
 torch==2.11.0
 torchaudio==2.11.0
 torchvision==0.26.0
@@ -12,7 +12,6 @@ HyperPyYAML==1.2.3
 inflect==7.3.1
 lightning==2.2.4
 hydra-core==1.3.2
-onnxruntime-gpu==1.23.0
 onnx==1.16.0
 openai-whisper==20240930
 pyworld==0.3.4

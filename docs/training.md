@@ -47,6 +47,12 @@ To train an offline baseline, select `sft` or `kd` in both commands, change the 
 
 ## Online services
 
+For online training, add [CosyVoice](https://github.com/FunAudioLLM/CosyVoice) and its Matcha-TTS submodule to the speech teacher's environment.
+
+```bash
+export PYTHONPATH="/path/to/CosyVoice:/path/to/CosyVoice/third_party/Matcha-TTS${PYTHONPATH:+:$PYTHONPATH}"
+```
+
 Switch the config to `cueduet` or `opd`. Set `manifest`, `warmup`, `text_teacher`, and a fresh `output`, such as `runs/cueduet`. Start **only the services for your backbone**. Each service runs in the foreground in a separate terminal with the same environment, working directory, and configuration.
 
 The GPU numbers below illustrate one placement with student GPUs 0 and 1. Adjust them for available memory. Services bind to loopback and use local files for some transfers. Keep service ports and URLs in sync. Restart services before switching runs or resuming from an earlier policy.
@@ -59,7 +65,8 @@ Use Qwen3-8B and the adapted CosyVoice3 speech teacher (epoch 3). Its directory 
 CUDA_VISIBLE_DEVICES=2 python serve.py text-teacher --config configs/local.json --port 8130
 
 CUDA_VISIBLE_DEVICES=3 python serve.py speech-teacher --config configs/local.json \
-  --port 8140 --model /path/to/adapted-cv3 --student-codec /path/to/student/speech_tokenizer_v3.onnx
+  --port 8140 --model /path/to/adapted-cv3 \
+  --student-codec /path/to/Fun-CosyVoice3-0.5B-2512/speech_tokenizer_v3.onnx
 
 CUDA_VISIBLE_DEVICES=4 python serve.py rollout --config configs/local.json --rank 0 --port 8196
 

@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 import torch
 
+import decode
 from cueduet.config import resolve
 from cueduet.runtime.bounded_divergence import bounded_distribution
 from cueduet.runtime.divergence import distribution_matching_loss
@@ -140,6 +141,74 @@ def test_decoder_pcm_roundtrip(monkeypatch):
     restored, sr = backend.load(stream)
     assert sr == 24000
     torch.testing.assert_close(restored, waveform, atol=1 / 32768, rtol=0)
+
+
+def test_minicpm_decoder_uses_base_assets(tmp_path, monkeypatch):
+    assets = tmp_path / "assets/token2wav"
+    assets.mkdir(parents=True)
+    with pytest.raises(FileNotFoundError, match="flow.pt"):
+        decode.minicpm_decoder(tmp_path)
+    for name in (
+        "campplus.onnx",
+        "speech_tokenizer_v2_25hz.onnx",
+        "flow.yaml",
+        "flow.pt",
+        "hift.pt",
+    ):
+        (assets / name).touch()
+    monkeypatch.setitem(sys.modules, "stepaudio2", None)
+    with pytest.raises(ImportError, match="stepaudio2-minicpmo"):
+        decode.minicpm_decoder(tmp_path)
+    monkeypatch.setitem(
+        sys.modules, "stepaudio2", SimpleNamespace(Token2wav=lambda path, **opts: (path, opts))
+    )
+    assert decode.minicpm_decoder(tmp_path) == (str(assets), {"float16": False, "n_timesteps": 10})
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        ["--backbone", "minicpm"],
+        ["--backbone", "minicpm", "--base-model", "mini", "--decoder-model", "fun"],
+        ["--backbone", "fun"],
+        ["--backbone", "fun", "--fun-root", "fun", "--base-model", "mini"],
+    ],
+)
+def test_decode_rejects_wrong_paths_before_creating_output(tmp_path, monkeypatch, options):
+    out = tmp_path / "output"
+    monkeypatch.setattr(
+        sys, "argv", ["decode.py", "--tokens", "missing.jsonl", "--output", str(out), *options]
+    )
+    with pytest.raises(SystemExit) as exc:
+        decode.main()
+    assert exc.value.code == 2
+    assert not out.exists()
+
+
+def test_decode_rejects_text_only_without_binding_output(tmp_path, monkeypatch, capsys):
+    tokens = tmp_path / "text.jsonl"
+    tokens.write_text(json.dumps({"sample_id": "q", "speech_tokens": None}))
+    out = tmp_path / "output"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "decode.py",
+            "--tokens",
+            str(tokens),
+            "--output",
+            str(out),
+            "--backbone",
+            "minicpm",
+            "--base-model",
+            "mini",
+        ],
+    )
+    with pytest.raises(SystemExit) as exc:
+        decode.main()
+    assert exc.value.code == 2
+    assert "--mode s2s" in capsys.readouterr().err
+    assert not (out / "identity.json").exists()
 
 
 def test_speech_boundaries_preserve_content_and_eos():

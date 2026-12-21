@@ -16,34 +16,30 @@ CueDuet teaches spoken dialogue models to adapt their wording and tone to cues i
 
 ## Installation
 
-Use Linux, Python 3.12, the CUDA 13 toolkit (including `nvcc`), a compatible NVIDIA driver, and FFmpeg.
+Use Linux, Python 3.12, CUDA 13 (including `nvcc`), a compatible NVIDIA driver, and FFmpeg. The two decoders use different ONNX Runtime packages. Use a fresh environment for each backbone.
 
 ```bash
 git clone https://github.com/ictnlp/CueDuet.git
 cd CueDuet
-python3.12 -m venv .venv
-source .venv/bin/activate
+BACKBONE=minicpm  # or fun
+python3.12 -m venv ".venv-$BACKBONE"
+source ".venv-$BACKBONE/bin/activate"
 python -m pip install -U pip
 python -m pip install -c requirements.txt setuptools wheel packaging ninja
 python -m pip install torch==2.11.0 torchaudio==2.11.0 torchvision==0.26.0 \
   --index-url https://download.pytorch.org/whl/cu130
-python -m pip install -c requirements.txt --build-constraint requirements.txt -e '.[dev]'
+python -m pip install -c requirements.txt --build-constraint requirements.txt -e ".[dev,$BACKBONE]"
 python -m pip install --no-build-isolation -c requirements.txt flash-attn
 python -m pip check
 ```
 
-Add the required source directories and submodules to `PYTHONPATH`. Use only the lines relevant to your setup.
+Copy [fun.json](configs/fun.json) or [minicpm.json](configs/minicpm.json) to `configs/local.json`. Set `base_model` to a trusted local model directory. The loader can run custom model code.
+
+**Fun-Audio-Chat only.** Clone [Fun-Audio-Chat](https://github.com/QwenAudio/Fun-Audio-Chat) with its submodules and add the checkout to `PYTHONPATH`.
 
 ```bash
-# Fun-Audio-Chat
 export PYTHONPATH="/path/to/Fun-Audio-Chat${PYTHONPATH:+:$PYTHONPATH}"
-# MiniCPM-o waveform decoding
-export PYTHONPATH="/path/to/StepAudio2${PYTHONPATH:+:$PYTHONPATH}"
-# Speech teachers
-export PYTHONPATH="/path/to/CosyVoice:/path/to/CosyVoice/third_party/Matcha-TTS${PYTHONPATH:+:$PYTHONPATH}"
 ```
-
-Copy [fun.json](configs/fun.json) or [minicpm.json](configs/minicpm.json) to `configs/local.json` and set `base_model` to a trusted local checkpoint. The loader can run custom model code.
 
 ## Training
 
@@ -56,7 +52,7 @@ Both models take audio as input and run without teachers.
 | Backbone | Setup |
 | --- | --- |
 | Fun-Audio-Chat-8B | For CueDuet or standard OPD, set `warmup` to the matching warm-up adapter. Otherwise leave it empty. |
-| MiniCPM-o-4.5 | [Export the base model and start the rollout services](docs/training.md#minicpm-o) with the same config. Restart them when switching checkpoints. |
+| MiniCPM-o-4.5 | [Export the base model and start the rollout services](docs/training.md#minicpm-o). Text replies need only the text service. Spoken replies need both. Restart services when switching checkpoints. |
 
 Save your audio as `data/audio/question.wav`. In `data/eval.jsonl`, give each recording a unique ID and a path relative to the manifest.
 
@@ -73,22 +69,26 @@ python infer.py --config configs/local.json --checkpoint runs/cueduet/final \
   --manifest data/eval.jsonl --output runs/predictions --mode s2s --batch-size 1
 ```
 
-The output file `results-000.jsonl` contains the reply text and speech tokens. Run one of the following commands to generate WAV files and a `decoded.jsonl` index.
+To turn the speech tokens in `results-000.jsonl` into WAV files, run the decoder for your backbone.
+
+**MiniCPM-o** uses [`stepaudio2.Token2wav`](https://pypi.org/project/stepaudio2-minicpmo/0.1.1/) only for WAV decoding. The `minicpm` extra installs it. The decoder reads [`assets/token2wav`](https://huggingface.co/openbmb/MiniCPM-o-4_5/tree/main/assets/token2wav) from the base model and uses the input recording as the voice reference.
 
 ```bash
-# Fun-Audio-Chat
-python decode.py --backbone fun --tokens runs/predictions/results-000.jsonl \
-  --output runs/audio-fun --fun-root /path/to/Fun-Audio-Chat \
-  --decoder-model /path/to/Fun-CosyVoice3-0.5B-2512
-
-# MiniCPM-o
 python decode.py --backbone minicpm --tokens runs/predictions/results-000.jsonl \
   --output runs/audio-mini --base-model /path/to/MiniCPM-o-4_5
 ```
 
+**Fun-Audio-Chat** uses its CosyVoice submodule and [Fun-CosyVoice3 decoder weights](https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512).
+
+```bash
+python decode.py --backbone fun --tokens runs/predictions/results-000.jsonl \
+  --output runs/audio-fun --fun-root /path/to/Fun-Audio-Chat \
+  --decoder-model /path/to/Fun-CosyVoice3-0.5B-2512
+```
+
 ### Text replies
 
-For text output or VoiceBench, run `infer.py` with `--mode s2t` and skip decoding. MiniCPM-o needs only the text service.
+For text output or VoiceBench, run `infer.py` with `--mode s2t` and skip decoding.
 
 For Fun-Audio-Chat, first export the merged model and set `s2t_export` to `models/fun-s2t`.
 

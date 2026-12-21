@@ -13,12 +13,15 @@ dependencies = [
     "torch", "torchaudio", "transformers", "peft", "accelerate", "vllm",
     "numpy", "requests", "soundfile", "safetensors", "PyYAML", "librosa", "scipy",
     "fastapi", "uvicorn", "diffusers", "conformer", "HyperPyYAML", "inflect",
-    "lightning", "hydra-core", "onnxruntime-gpu", "onnx", "openai-whisper",
+    "lightning", "hydra-core", "onnx", "openai-whisper",
     "pyworld", "x-transformers", "s3tokenizer", "modelscope", "wget", "wetext",
     "matplotlib>=3.9", "loguru", "timm", "gdown", "pyarrow",
 ]
 
 [project.optional-dependencies]
+# The two ONNX Runtime distributions install the same Python module.
+fun = ["onnxruntime-gpu==1.23.0"]
+minicpm = ["stepaudio2-minicpmo==0.1.1", "onnxruntime==1.23.0"]
 dev = ["pytest", "ruff"]
 
 [project.urls]
