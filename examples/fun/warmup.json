@@ -1,0 +1,6 @@
+{
+  "extends": "../../configs/fun.json",
+  "method": "warmup",
+  "manifest": "data/fun/warmup.jsonl",
+  "output": "runs/fun/warmup"
+}

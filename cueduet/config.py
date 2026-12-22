@@ -39,13 +39,21 @@ def resolve(cfg, method=None):
     if cfg["backbone"] not in ("fun", "minicpm"):
         raise ValueError("backbone must be fun or minicpm")
     cfg["global_batch"] = 32 if method == "warmup" else 24
-    cfg["expected_rows"] = {
+    paper_rows = {
         "warmup": 5475,
         "sft": 34722,
         "kd": 34722,
         "opd": 29247,
         "cueduet": 29247,
     }[method]
+    count = cfg.get("expected_rows", paper_rows)
+    if type(count) is not int or count < 1:
+        raise ValueError("expected_rows must be a positive integer")
+    cfg["expected_rows"] = count
+    if type(cfg.get("start_from_base", False)) is not bool:
+        raise ValueError("start_from_base must be a boolean")
+    if cfg.get("start_from_base") and (cfg.get("warmup") or method not in ("opd", "cueduet")):
+        raise ValueError("start_from_base requires an online method and an empty warmup path")
     cfg["expected_steps"] = (cfg["expected_rows"] + cfg["global_batch"] - 1) // cfg["global_batch"]
     if cfg.get("epochs", 1) != 1 or cfg.get("lr", 5e-05) != 5e-05:
         raise ValueError("The paper preset fixes one epoch and lr=5e-5")
@@ -79,6 +87,8 @@ def configure_runtime(cfg):
         os.environ["FUN_NATIVE_EXPECTED_BASE"] = str(Path(cfg["base_model"]).resolve())
     if cfg.get("warmup"):
         os.environ["FUN_NATIVE_EXPECTED_WARMUP"] = str(Path(cfg["warmup"]).resolve())
+    else:
+        os.environ.pop("FUN_NATIVE_EXPECTED_WARMUP", None)
 
 
 def required_path(cfg, key):

@@ -6,6 +6,8 @@ from pathlib import Path
 def create_engine(base, warmup=None, lora=True):
     if warmup:
         os.environ["FUN_S2S_STATIC_WARMUP"] = str(Path(warmup).resolve())
+    else:
+        os.environ.pop("FUN_S2S_STATIC_WARMUP", None)
     from vllm import LLM
     from cueduet.runtime.fun_native_registry import register
 

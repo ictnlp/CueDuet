@@ -1,8 +1,8 @@
 {
   "backbone": "fun",
   "method": "cueduet",
-  "base_model": "",
-  "text_teacher": "",
+  "base_model": "models/Fun-Audio-Chat-8B",
+  "text_teacher": "models/Qwen3-8B",
   "warmup": "",
   "manifest": "",
   "output": "",

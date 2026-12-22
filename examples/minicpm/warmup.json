@@ -1,0 +1,6 @@
+{
+  "extends": "../../configs/minicpm.json",
+  "method": "warmup",
+  "manifest": "data/minicpm/warmup.jsonl",
+  "output": "runs/minicpm/warmup"
+}

@@ -1,0 +1,7 @@
+{
+  "extends": "../../configs/minicpm.json",
+  "method": "cueduet",
+  "manifest": "data/minicpm/opd.jsonl",
+  "output": "runs/minicpm/cueduet",
+  "warmup": "runs/minicpm/warmup/final"
+}

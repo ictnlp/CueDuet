@@ -8,109 +8,116 @@ Official training and inference code for our **ICLR 2027** paper.
 [![CueDuet model on Hugging Face](https://img.shields.io/badge/Hugging_Face-CueDuet-yellow)](https://huggingface.co/ICTNLP/CueDuet)
 [![Training Dataset on Hugging Face](https://img.shields.io/badge/Hugging_Face-Training_Dataset-blue)](https://huggingface.co/datasets/ICTNLP/CueDuet-Dataset)
 
-CueDuet teaches spoken dialogue models to adapt their wording and tone to cues in the speaker’s voice.
-
 ![CueDuet combines cue-weighted text distillation with style-aligned speech distillation.](assets/dual_stream_method.png)
 
-[Installation](#installation) · [Training](#training) · [Inference](#inference-and-decoding) · [Tests](#tests)
+## 🛠️ Installation
 
-## Installation
-
-Use Linux, Python 3.12, CUDA 13 (including `nvcc`), a compatible NVIDIA driver, and FFmpeg. The two decoders use different ONNX Runtime packages. Use a fresh environment for each backbone.
+Start with Linux, Python 3.12, CUDA 13 (including `nvcc`), and FFmpeg. Use a separate environment for each backbone.
 
 ```bash
 git clone https://github.com/ictnlp/CueDuet.git
 cd CueDuet
-BACKBONE=minicpm  # or fun
+BACKBONE=minicpm  # use fun for Fun-Audio-Chat training
 python3.12 -m venv ".venv-$BACKBONE"
 source ".venv-$BACKBONE/bin/activate"
 python -m pip install -U pip
 python -m pip install -c requirements.txt setuptools wheel packaging ninja
-python -m pip install torch==2.11.0 torchaudio==2.11.0 torchvision==0.26.0 \
-  --index-url https://download.pytorch.org/whl/cu130
-python -m pip install -c requirements.txt --build-constraint requirements.txt -e ".[dev,$BACKBONE]"
-python -m pip install --no-build-isolation -c requirements.txt flash-attn
-python -m pip check
+python -m pip install -c requirements.txt torch torchaudio torchvision --index-url https://download.pytorch.org/whl/cu130
+python -m pip install -c requirements.txt --build-constraint requirements.txt -e ".[$BACKBONE]"
+python -m pip install -c requirements.txt --no-build-isolation flash-attn
 ```
 
-Copy [fun.json](configs/fun.json) or [minicpm.json](configs/minicpm.json) to `configs/local.json`. Set `base_model` to a trusted local model directory. The loader can run custom model code.
+Run the following commands from the repository root. For Fun training, continue with [Fun setup](docs/training.md#fun-setup).
 
-**Fun-Audio-Chat only.** Clone [Fun-Audio-Chat](https://github.com/QwenAudio/Fun-Audio-Chat) with its submodules and add the checkout to `PYTHONPATH`.
+## 🎙️ Speech-to-speech inference
+
+### 1. Download the MiniCPM-o weights
+
+Download [MiniCPM-o 4.5](https://huggingface.co/openbmb/MiniCPM-o-4_5) first, then the [CueDuet adapter](https://huggingface.co/ICTNLP/CueDuet). The adapter contains the text and speech LoRA weights and semantic projector. Export the base model once.
 
 ```bash
-export PYTHONPATH="/path/to/Fun-Audio-Chat${PYTHONPATH:+:$PYTHONPATH}"
+hf download openbmb/MiniCPM-o-4_5 --local-dir models/MiniCPM-o-4_5
+hf download ICTNLP/CueDuet trainable.safetensors --local-dir models/CueDuet
+python export.py --config configs/minicpm.json --output models/minicpm-export
 ```
 
-## Training
+### 2. Start the services
 
-Prepare [JSONL manifests](docs/data.md) for supervised warm-up and on-policy distillation. Follow the [training guide](docs/training.md) to run both stages or reproduce the SFT, KD, and standard OPD baselines.
+Run each command in a separate terminal with the same environment. This example uses GPUs 1 and 2 for the services and GPU 0 for inference.
 
-## Inference and decoding
+```bash
+CUDA_VISIBLE_DEVICES=1 python serve.py rollout --config configs/minicpm.json --kind text --port 8226
+CUDA_VISIBLE_DEVICES=2 python serve.py rollout --config configs/minicpm.json --kind speech --port 8227
+```
 
-Both models take audio as input and run without teachers.
+### 3. Ask a question
 
-| Backbone | Setup |
-| --- | --- |
-| Fun-Audio-Chat-8B | For CueDuet or standard OPD, set `warmup` to the matching warm-up adapter. Otherwise leave it empty. |
-| MiniCPM-o-4.5 | [Export the base model and start the rollout services](docs/training.md#minicpm-o). Text replies need only the text service. Spoken replies need both. Restart services when switching checkpoints. |
+Save a recording as `question.wav`. When both services are ready, run inference directly from the audio.
 
-Save your audio as `data/audio/question.wav`. In `data/eval.jsonl`, give each recording a unique ID and a path relative to the manifest.
+```bash
+CUDA_VISIBLE_DEVICES=0 python infer.py --config configs/minicpm.json \
+  --checkpoint models/CueDuet --audio question.wav --output runs/demo
+```
+
+Listen to **`runs/demo/reply.wav`** (24 kHz). The reply text is in `runs/demo/results-000.jsonl`. Use a fresh output directory for another question or [process a batch](docs/data.md#batch-inference).
+
+## 🚀 Training
+
+Follow the [backbone setup](docs/training.md#backbone-setup) for **MiniCPM-o 4.5** or **Fun-Audio-Chat-8B**. Keep `BACKBONE` set to `minicpm` or `fun` throughout.
+
+### 1. Prepare the data
+
+Download the [34,722 dialogue pairs](https://huggingface.co/datasets/ICTNLP/CueDuet-Dataset). Preparation restores the paper’s training order and [extracts speech tokens](docs/data.md#speech-tokens) from reply audio. Add `--opd-only` to skip warm-up data.
+
+```bash
+hf download ICTNLP/CueDuet-Dataset --repo-type dataset --local-dir data/CueDuet
+python -m cueduet.data data/CueDuet --prepare "$BACKBONE"
+```
+
+<details>
+<summary><strong>Using your own data?</strong> JSONL format and preparation</summary>
+
+Write one JSON object per line. Audio paths are relative to each file.
+
+`data/custom/warmup.jsonl` · question audio, reply text and reply audio
 
 ```json
-{"sample_id":"question-01","audio":"audio/question.wav"}
+{"sample_id":"w1","audio":"ask.wav","answer":"We can work through it together.","response_audio":"reply.wav"}
 ```
 
-### Spoken replies
+`data/custom/opd.jsonl` · question audio, transcript and cue
 
-Point `--checkpoint` to the directory containing the trained weights. Reruns skip completed IDs. Use a new output directory if inputs, weights, or settings change.
+```json
+{"sample_id":"o1","audio":"question.wav","query":"I missed my train.","label_type":"emotion","emotion":"sad"}
+```
+
+Set the [row counts](docs/data.md#custom-data) in the stage configs. Run the preparation command on your own files.
 
 ```bash
-python infer.py --config configs/local.json --checkpoint runs/cueduet/final \
-  --manifest data/eval.jsonl --output runs/predictions --mode s2s --batch-size 1
+python -m cueduet.data data/custom --prepare "$BACKBONE" --custom
 ```
 
-To turn the speech tokens in `results-000.jsonl` into WAV files, run the decoder for your backbone.
+</details>
 
-**MiniCPM-o** uses [`stepaudio2.Token2wav`](https://pypi.org/project/stepaudio2-minicpmo/0.1.1/) only for WAV decoding. The `minicpm` extra installs it. The decoder reads [`assets/token2wav`](https://huggingface.co/openbmb/MiniCPM-o-4_5/tree/main/assets/token2wav) from the base model and uses the input recording as the voice reference.
+### 2. Warm up the student (optional)
+
+The paper uses 5,475 supervised examples. To skip this step, [reuse a checkpoint or start from the base model](docs/training.md#initialization).
 
 ```bash
-python decode.py --backbone minicpm --tokens runs/predictions/results-000.jsonl \
-  --output runs/audio-mini --base-model /path/to/MiniCPM-o-4_5
+CUDA_VISIBLE_DEVICES=0,1 torchrun --standalone --nproc_per_node=2 \
+  train.py --config "examples/$BACKBONE/warmup.json"
 ```
 
-**Fun-Audio-Chat** uses its CosyVoice submodule and [Fun-CosyVoice3 decoder weights](https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512).
+### 3. Run on-policy distillation (OPD)
+
+Start the [rollout and teacher services](docs/training.md#online-services) for your backbone. This step requires Qwen3-8B and a separately adapted CosyVoice teacher. Then train CueDuet on the 29,247 OPD examples.
 
 ```bash
-python decode.py --backbone fun --tokens runs/predictions/results-000.jsonl \
-  --output runs/audio-fun --fun-root /path/to/Fun-Audio-Chat \
-  --decoder-model /path/to/Fun-CosyVoice3-0.5B-2512
+CUDA_VISIBLE_DEVICES=0,1 torchrun --standalone --nproc_per_node=2 \
+  train.py --config "examples/$BACKBONE/cueduet.json"
 ```
 
-### Text replies
-
-For text output or VoiceBench, run `infer.py` with `--mode s2t` and skip decoding.
-
-For Fun-Audio-Chat, first export the merged model and set `s2t_export` to `models/fun-s2t`.
-
-```bash
-python export.py --config configs/local.json --checkpoint runs/cueduet/final \
-  --output models/fun-s2t
-```
-
-## Tests
-
-```bash
-# CPU tests and linting
-python -m pytest -q
-ruff check .
-```
-
-For a GPU check, provide a base model, a recording, and a new output directory.
-
-```bash
-python validate_gpu.py --config configs/local.json --audio data/audio/question.wav \
-  --output runs/gpu-check
-```
+Find the trained weights in `runs/$BACKBONE/cueduet/final`. See the [training guide](docs/training.md) for teacher requirements, the standard OPD baseline, and checkpoint recovery.
 
 ## License
 

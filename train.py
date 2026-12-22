@@ -25,12 +25,23 @@ def main():
     cfg = resolve(read_config(a.config), a.method)
     rows = load_rows(required_path(cfg, "manifest"), cfg["method"])
     if len(rows) != cfg["expected_rows"]:
-        raise ValueError(f"Paper split requires {cfg['expected_rows']} rows, got {len(rows)}")
+        raise ValueError(
+            f"Training configuration requires {cfg['expected_rows']} rows, got {len(rows)}"
+        )
     if not cfg.get("output"):
         raise ValueError("Set output to a new, task-owned directory")
     required_path(cfg, "base_model")
     if cfg["method"] in ("opd", "cueduet"):
-        required_path(cfg, "warmup")
+        if not cfg.get("start_from_base"):
+            warmup = required_path(cfg, "warmup")
+            names = (
+                ["trainable.safetensors"]
+                if cfg["backbone"] == "minicpm"
+                else ["adapter_config.json", "adapter_model.safetensors"]
+            )
+            for name in names:
+                if not (warmup / name).is_file():
+                    raise FileNotFoundError(warmup / name)
         required_path(cfg, "text_teacher")
     elif cfg.get("warmup"):
         raise ValueError("Offline/warmup methods must start from the original base; clear warmup")
@@ -77,7 +88,7 @@ def main():
     else:
         from cueduet.minicpm.backend import Backend
     core = Backend(cfg, device)
-    if cfg["backbone"] == "minicpm" and cfg["method"] in ("opd", "cueduet"):
+    if cfg["backbone"] == "minicpm" and cfg.get("warmup"):
         core.load_model(required_path(cfg, "warmup"))
     optimizer = torch.optim.AdamW(
         [p for p in core.parameters() if p.requires_grad], lr=cfg["lr"], weight_decay=0

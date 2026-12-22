@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 import torch
 
-import decode
+import infer
 from cueduet.config import resolve
 from cueduet.runtime.bounded_divergence import bounded_distribution
 from cueduet.runtime.divergence import distribution_matching_loss
@@ -147,7 +147,7 @@ def test_minicpm_decoder_uses_base_assets(tmp_path, monkeypatch):
     assets = tmp_path / "assets/token2wav"
     assets.mkdir(parents=True)
     with pytest.raises(FileNotFoundError, match="flow.pt"):
-        decode.minicpm_decoder(tmp_path)
+        infer.minicpm_decoder(tmp_path)
     for name in (
         "campplus.onnx",
         "speech_tokenizer_v2_25hz.onnx",
@@ -158,11 +158,11 @@ def test_minicpm_decoder_uses_base_assets(tmp_path, monkeypatch):
         (assets / name).touch()
     monkeypatch.setitem(sys.modules, "stepaudio2", None)
     with pytest.raises(ImportError, match="stepaudio2-minicpmo"):
-        decode.minicpm_decoder(tmp_path)
+        infer.minicpm_decoder(tmp_path)
     monkeypatch.setitem(
         sys.modules, "stepaudio2", SimpleNamespace(Token2wav=lambda path, **opts: (path, opts))
     )
-    assert decode.minicpm_decoder(tmp_path) == (str(assets), {"float16": False, "n_timesteps": 10})
+    assert infer.minicpm_decoder(tmp_path) == (str(assets), {"float16": False, "n_timesteps": 10})
 
 
 @pytest.mark.parametrize(
@@ -177,15 +177,15 @@ def test_minicpm_decoder_uses_base_assets(tmp_path, monkeypatch):
 def test_decode_rejects_wrong_paths_before_creating_output(tmp_path, monkeypatch, options):
     out = tmp_path / "output"
     monkeypatch.setattr(
-        sys, "argv", ["decode.py", "--tokens", "missing.jsonl", "--output", str(out), *options]
+        sys, "argv", ["infer.py", "--tokens", "missing.jsonl", "--output", str(out), *options]
     )
     with pytest.raises(SystemExit) as exc:
-        decode.main()
+        infer.main()
     assert exc.value.code == 2
     assert not out.exists()
 
 
-def test_decode_rejects_text_only_without_binding_output(tmp_path, monkeypatch, capsys):
+def test_decode_rejects_text_only_without_binding_output(tmp_path, monkeypatch):
     tokens = tmp_path / "text.jsonl"
     tokens.write_text(json.dumps({"sample_id": "q", "speech_tokens": None}))
     out = tmp_path / "output"
@@ -193,7 +193,7 @@ def test_decode_rejects_text_only_without_binding_output(tmp_path, monkeypatch, 
         sys,
         "argv",
         [
-            "decode.py",
+            "infer.py",
             "--tokens",
             str(tokens),
             "--output",
@@ -204,10 +204,8 @@ def test_decode_rejects_text_only_without_binding_output(tmp_path, monkeypatch, 
             "mini",
         ],
     )
-    with pytest.raises(SystemExit) as exc:
-        decode.main()
-    assert exc.value.code == 2
-    assert "--mode s2s" in capsys.readouterr().err
+    with pytest.raises(ValueError, match="--mode s2s"):
+        infer.main()
     assert not (out / "identity.json").exists()
 
 

@@ -33,6 +33,9 @@ cueduet = "cueduet.runtime.fun_native_registry:register"
 [tool.setuptools.packages.find]
 include = ["cueduet*"]
 
+[tool.setuptools.package-data]
+cueduet = ["train_order.txt"]
+
 [tool.ruff]
 line-length = 100
 

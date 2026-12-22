@@ -31,7 +31,11 @@ class Backend(nn.Module):
         super().__init__()
         (self.cfg, self.device) = (cfg, device)
         self.online = cfg["method"] in ("opd", "cueduet")
-        warmup = str(required_path(cfg, "warmup")) if self.online else None
+        warmup = (
+            str(required_path(cfg, "warmup"))
+            if self.online and not cfg.get("start_from_base")
+            else None
+        )
         (self.policy, *_) = load_s2s_cosy_policy(
             str(required_path(cfg, "base_model")),
             dtype=torch.bfloat16,

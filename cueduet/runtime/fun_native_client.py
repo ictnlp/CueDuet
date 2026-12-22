@@ -30,6 +30,8 @@ class NativeRolloutClient:
 
         if expected_base and Path(health["base"]).resolve() != Path(expected_base).resolve():
             raise ValueError("Worker base model differs from training")
+        if bool(health.get("warmup")) != bool(expected_warmup):
+            raise ValueError("Worker and student disagree on warm-up initialization")
         if expected_warmup and (
             Path(health["warmup"]).resolve() != Path(expected_warmup).resolve()
             or health["warmup_sha256"]

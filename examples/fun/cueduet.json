@@ -1,0 +1,7 @@
+{
+  "extends": "../../configs/fun.json",
+  "method": "cueduet",
+  "manifest": "data/fun/opd.jsonl",
+  "output": "runs/fun/cueduet",
+  "warmup": "runs/fun/warmup/final"
+}
