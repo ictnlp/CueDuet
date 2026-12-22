@@ -5,8 +5,8 @@
 Official training and inference code for our **ICLR 2027** paper.
 
 <!-- Paper -->
-[![Model](https://img.shields.io/badge/Model-4B5563?style=flat&logo=huggingface&logoColor=FFD21E)](https://huggingface.co/ICTNLP/CueDuet)
-[![Dataset](https://img.shields.io/badge/Dataset-4B5563?style=flat&logo=huggingface&logoColor=FFD21E)](https://huggingface.co/datasets/ICTNLP/CueDuet-Dataset)
+[![CueDuet model on Hugging Face](https://img.shields.io/badge/Hugging_Face-CueDuet-yellow)](https://huggingface.co/ICTNLP/CueDuet)
+[![Training Dataset on Hugging Face](https://img.shields.io/badge/Hugging_Face-Training_Dataset-blue)](https://huggingface.co/datasets/ICTNLP/CueDuet-Dataset)
 
 CueDuet teaches spoken dialogue models to adapt their wording and tone to cues in the speaker’s voice.
 
