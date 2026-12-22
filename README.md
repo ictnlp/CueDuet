@@ -5,8 +5,8 @@
 Official training and inference code for our **ICLR 2027** paper.
 
 <!-- Paper -->
-<!-- Hugging Face Models -->
-<!-- Hugging Face Dataset -->
+[![Hugging Face Model: MiniCPM-o 4.5](https://img.shields.io/badge/Model-MiniCPM--o%204.5-FFD21E?logo=huggingface&logoColor=FFD21E)](https://huggingface.co/ICTNLP/CueDuet)
+[![Hugging Face Dataset: 34,722 pairs](https://img.shields.io/badge/Dataset-34%2C722%20pairs-1677B8?logo=huggingface&logoColor=FFD21E)](https://huggingface.co/datasets/ICTNLP/CueDuet-Dataset)
 
 CueDuet teaches spoken dialogue models to adapt their wording and tone to cues in the speaker’s voice.
 
@@ -43,7 +43,7 @@ export PYTHONPATH="/path/to/Fun-Audio-Chat${PYTHONPATH:+:$PYTHONPATH}"
 
 ## Training
 
-Prepare [JSONL manifests](docs/data.md) for supervised warm-up and on-policy distillation. Follow the [training guide](docs/training.md) to run both stages or reproduce the SFT, KD, and standard OPD baselines. Weights and data are distributed separately.
+Prepare [JSONL manifests](docs/data.md) for supervised warm-up and on-policy distillation. Follow the [training guide](docs/training.md) to run both stages or reproduce the SFT, KD, and standard OPD baselines.
 
 ## Inference and decoding
 
