@@ -558,7 +558,6 @@ class FunAudioChatS2SCosyLSOPDModel(FunAudioChatLSOPDModel):
         prompt_inputs: dict[str, torch.Tensor],
         teacher_prompt_ids: torch.Tensor,
         teacher_prompt_mask: torch.Tensor,
-        sample_weights: torch.Tensor,
         speech_style_instructions: Optional[list[str]] = None,
         anchor_inputs: Optional[dict[str, torch.Tensor]] = None,
         teacher_audio_paths: Optional[list[str]] = None,
@@ -571,7 +570,6 @@ class FunAudioChatS2SCosyLSOPDModel(FunAudioChatLSOPDModel):
         device = next(self.policy.parameters()).device
         dtype = next(self.policy.parameters()).dtype
         prompt_inputs = _move_nested(prompt_inputs, device, dtype)
-        sample_weights = sample_weights.to(device=device, dtype=torch.float32)
         rollout = self._rollout_s2s(prompt_inputs)
         (student_full, speech_student_full) = self._joint_student_logits(prompt_inputs, rollout)
         student_canonical = self._canonical(student_full)
@@ -698,12 +696,11 @@ class FunAudioChatS2SCosyLSOPDModel(FunAudioChatLSOPDModel):
             speech_agreements.append(speech_output.top1_agreement)
             speech_teacher_masses.append(speech_teacher_mass.mean())
             speech_student_masses.append(speech_student_mass[index, speech_valid].mean())
-        normalized_sample_weights = sample_weights / sample_weights.sum().clamp_min(1e-08)
-        distill = (torch.stack(sample_losses) * normalized_sample_weights).sum()
-        support = (torch.stack(support_penalties) * normalized_sample_weights).sum()
+        distill = torch.stack(sample_losses).mean()
+        support = torch.stack(support_penalties).mean()
         text_objective = distill + self.support_mass_weight * support
-        speech_distill = (torch.stack(speech_sample_losses) * normalized_sample_weights).sum()
-        speech_support = (torch.stack(speech_support_penalties) * normalized_sample_weights).sum()
+        speech_distill = torch.stack(speech_sample_losses).mean()
+        speech_support = torch.stack(speech_support_penalties).mean()
         speech_objective = speech_distill + self.speech_support_mass_weight * speech_support
         loss = text_objective + self.speech_loss_weight * speech_objective
         self.component_losses = (text_objective, speech_objective)
@@ -792,7 +789,6 @@ class FunAudioChatS2SCosyLSOPDModel(FunAudioChatLSOPDModel):
             "rollout/semantic_to_speech_eos_lag_groups_mean": semantic_lag_mean.detach(),
             "rollout/near_limit_rate": near_limit.float().mean().detach(),
             "rollout/length_utilization": (raw_steps.mean() / float(self.max_new_tokens)).detach(),
-            "data/sample_weight_mean": sample_weights.mean().detach(),
         }
         return OPDForwardOutput(
             loss=loss,

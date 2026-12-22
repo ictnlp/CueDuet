@@ -1,2 +1,2 @@
-{"sample_id":"toy-emotion-001","audio":"audio/toy_emotion.wav","query":"I prepared carefully, but the interview did not go well.","label_type":"emotion","emotion":"sad","group_id":"toy-pair-001","sample_weight":1.0}
-{"sample_id":"toy-age-001","audio":"audio/toy_age.wav","query":"How can I stay safe when someone I do not know contacts me?","label_type":"age","emotion":"child","group_id":"toy-pair-002","sample_weight":1.0}
+{"sample_id":"toy-emotion-001","audio":"audio/toy_emotion.wav","query":"I prepared carefully, but the interview did not go well.","label_type":"emotion","emotion":"sad","group_id":"toy-pair-001"}
+{"sample_id":"toy-age-001","audio":"audio/toy_age.wav","query":"How can I stay safe when someone I do not know contacts me?","label_type":"age","emotion":"child","group_id":"toy-pair-002"}

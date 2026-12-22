@@ -12,6 +12,7 @@ from cueduet.minicpm.model import Collator
 from cueduet.minicpm.offline import compute
 from cueduet.offline import kd_loss
 from cueduet.prompts import teacher_prompts
+from cueduet.runtime.fun_online_data import FunS2SCosyLSOPDCollator
 from cueduet.runtime.offline_kd import sparse_fkl
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -86,6 +87,24 @@ class AudioProcessor:
         assert all(prompt == self.apply_chat_template() for prompt in text)
         ones = torch.ones(len(text), 1, dtype=torch.long)
         return {"input_ids": ones, "attention_mask": ones}
+
+
+def test_fun_batch_from_opd_examples(monkeypatch):
+    class Teacher:
+        def apply_chat_template(self, messages, **kwargs):
+            return messages[-1]["content"]
+
+        def __call__(self, texts, **kwargs):
+            ids = torch.arange(len(texts)).unsqueeze(1)
+            return {"input_ids": ids, "attention_mask": torch.ones_like(ids)}
+
+    rows = load_rows(ROOT / "examples/opd.jsonl", "cueduet", check_files=False)
+    collate = FunS2SCosyLSOPDCollator(AudioProcessor(), Teacher())
+    monkeypatch.setattr(collate.audio_builder, "load_audio", lambda path: [0.0])
+    batch = collate(rows)
+    assert batch["sample_ids"] == [row["sample_id"] for row in rows]
+    assert batch["prompt_inputs"]["input_ids"].shape[0] == len(rows)
+    assert batch["teacher_prompt_ids"].shape == (len(rows), 2, 1)
 
 
 def test_minicpm_rollout_needs_only_audio(monkeypatch):

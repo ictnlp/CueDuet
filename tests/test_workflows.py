@@ -98,7 +98,6 @@ def test_prepare_and_validate_both_stages(tmp_path, monkeypatch, backbone):
             response_text="Of course.",
             label_type="age",
             label="adult",
-            sample_weight=0.75,
         )
         for x in ("a", "b")
     ]
@@ -122,7 +121,8 @@ def test_prepare_and_validate_both_stages(tmp_path, monkeypatch, backbone):
     assert online["sample_id"] == "a" and online["emotion"] == "adult"
     assert online["query"] == "Can we talk?" and "speech_tokens" not in online
     assert offline["audio"] == online["audio"] == str(root / "q.wav")
-    assert offline["sample_weight"] == online["sample_weight"] == 0.75
+    assert set(offline) == {"sample_id", "audio", "answer", "speech_tokens"}
+    assert set(online) == {"sample_id", "audio", "query", "label_type", "emotion"}
     with pytest.raises(FileExistsError):
         data.prepare(root, backbone, out)
     meta.write_text("".join(json.dumps(x) + "\n" for x in reversed(records)))

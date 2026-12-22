@@ -8,10 +8,7 @@ from cueduet.runtime.fun_online_model import _move_nested
 
 def replay_inputs(inputs, start, end):
     """Slice batch-major IDs only; flattened audio has already been encoded."""
-    result = {
-        key: inputs[key][start:end]
-        for key in ("teacher_prompt_ids", "teacher_prompt_mask", "sample_weights")
-    }
+    result = {key: inputs[key][start:end] for key in ("teacher_prompt_ids", "teacher_prompt_mask")}
     result["prompt_inputs"] = {
         key: inputs["prompt_inputs"][key][start:end] for key in ("input_ids", "attention_mask")
     }
@@ -101,6 +98,6 @@ class BulkS2SModel(RepairedS2SModel):
                 self._bulk_prompt["input_ids"].shape[0]
             )
             output.metrics["bulk/replay_batch_size"] = output.loss.new_tensor(
-                kwargs["sample_weights"].numel()
+                kwargs["prompt_inputs"]["input_ids"].shape[0]
             )
         return output

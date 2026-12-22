@@ -174,7 +174,7 @@ class Backend(nn.Module):
         if self.online:
             (inputs, rollout, start, end, seconds) = batch
             self.core.queue_slice(
-                rollout, start, end, seconds * (end - start) / len(inputs["sample_weights"])
+                rollout, start, end, seconds * (end - start) / rollout.semantic_ids.shape[0]
             )
             out = self.core(**replay_inputs(inputs, start, end))
             (text, speech) = self.core.component_losses

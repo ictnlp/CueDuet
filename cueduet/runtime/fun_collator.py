@@ -130,9 +130,6 @@ class FunLSOPDCollator:
             "prompt_inputs": self._tensor_dict(prompt),
             "teacher_prompt_ids": teacher_ids,
             "teacher_prompt_mask": teacher_mask,
-            "sample_weights": torch.tensor(
-                [row["effective_weight"] for row in rows], dtype=torch.float32
-            ),
             "sample_ids": [row["sample_id"] for row in rows],
             "emotions": [row["emotion"] for row in rows],
         }

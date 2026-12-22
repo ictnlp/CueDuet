@@ -31,7 +31,7 @@ Use `--tokenizer PATH` to override the file location. Each backbone needs its ow
 
 ## Custom data
 
-Create `data/custom/` with the following two JSONL files. Give each row a unique `sample_id` within its file. Relative paths start at the JSONL file’s directory. Absolute paths also work. An optional positive `sample_weight` defaults to 1.
+Create `data/custom/` with the following two JSONL files. Give each row a unique `sample_id` within its file. Relative paths start at the JSONL file’s directory.
 
 **`warmup.jsonl`** pairs the input audio with a reference reply and its transcript.
 

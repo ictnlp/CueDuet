@@ -5,7 +5,6 @@ import hashlib
 import json
 import os
 from tempfile import TemporaryDirectory
-import math
 from pathlib import Path
 
 
@@ -63,10 +62,6 @@ def _load_rows(f, path, stage, check_files):
                     raise ValueError("speech_tokens must contain content IDs 0..6560, without EOS")
                 if stage == "kd" and (not row.get("teacher_cache")):
                     raise ValueError("KD requires aligned teacher_cache")
-            weight = float(row.get("sample_weight", 1.0))
-            if not math.isfinite(weight) or weight <= 0:
-                raise ValueError("sample_weight must be positive and finite")
-            row.update(sample_weight=weight, effective_weight=weight)
             rows.append(row)
         except Exception as exc:
             raise ValueError(f"{path}:{line_number}: {exc}") from exc
@@ -106,11 +101,7 @@ def release_rows(root, stages):
             for offset in subset:
                 stream.seek(offset)
                 r = json.loads(stream.readline())
-                row = dict(
-                    sample_id=r["sample_id"],
-                    audio=r["query_file_name"],
-                    sample_weight=r["sample_weight"],
-                )
+                row = dict(sample_id=r["sample_id"], audio=r["query_file_name"])
                 if warmup:
                     row.update(answer=r["response_text"], response_audio=r["response_file_name"])
                 else:
