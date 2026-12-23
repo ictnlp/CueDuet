@@ -4,7 +4,7 @@
 
 Official training and inference code for our **ICLR 2027** paper.
 
-<!-- Paper -->
+[![arXiv](https://img.shields.io/badge/arXiv-2612.36528-b31b1b)](https://arxiv.org/abs/2612.36528)
 [![CueDuet model on Hugging Face](https://img.shields.io/badge/Hugging_Face-CueDuet-yellow)](https://huggingface.co/ICTNLP/CueDuet)
 [![Training Dataset on Hugging Face](https://img.shields.io/badge/Hugging_Face-Training_Dataset-blue)](https://huggingface.co/datasets/ICTNLP/CueDuet-Dataset)
 
@@ -122,3 +122,17 @@ Find the trained weights in `runs/$BACKBONE/cueduet/final`. See the [training gu
 ## License
 
 [Apache 2.0](LICENSE). Third-party code, models, and datasets retain their own licenses.
+
+## Citation
+
+```bibtex
+@misc{hong2026cueduetdistillingsayspeak,
+  title         = {{CueDuet}: Distilling What to Say and How to Speak for Paralinguistic-Aware Spoken Dialogue},
+  author        = {Yun Hong and Yan Zhou and Yang Feng},
+  year          = {2026},
+  eprint        = {2612.36528},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CL},
+  url           = {https://arxiv.org/abs/2612.36528}
+}
+```
